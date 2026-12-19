@@ -37,6 +37,7 @@ import { RequestHandler } from './request.js';
 import { ScheduleOperations } from './schedules.js';
 import { SecurityOperations } from './security.js';
 import { SiteOperations } from './site.js';
+import { type SwitchLagSettings, SwitchPortOperations, type SwitchPortSettings } from './switchPorts.js';
 
 export type { LogQueryOptions, SiteThreatListOptions };
 
@@ -56,6 +57,8 @@ export class OmadaClient {
     private readonly siteOps: SiteOperations;
 
     private readonly deviceOps: DeviceOperations;
+
+    private readonly switchPortOps: SwitchPortOperations;
 
     private readonly clientOps: ClientOperations;
 
@@ -102,6 +105,7 @@ export class OmadaClient {
         this.request = new RequestHandler(this.http, this.auth);
         this.siteOps = new SiteOperations(this.request, this.buildOmadaPath.bind(this), options.siteId);
         this.deviceOps = new DeviceOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
+        this.switchPortOps = new SwitchPortOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.clientOps = new ClientOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
         this.securityOps = new SecurityOperations(this.request, this.buildOmadaPath.bind(this));
         this.networkOps = new NetworkOperations(this.request, this.siteOps, this.buildOmadaPath.bind(this));
@@ -271,6 +275,67 @@ export class OmadaClient {
 
     public async getSwitchDetail(switchMac: string, siteId?: string, customHeaders?: CustomHeaders): Promise<unknown> {
         return await this.deviceOps.getSwitchDetail(switchMac, siteId, customHeaders);
+    }
+
+    public async getSwitchPorts(switchMac: string, siteId?: string, customHeaders?: CustomHeaders): Promise<unknown> {
+        return await this.switchPortOps.getSwitchPorts(switchMac, siteId, customHeaders);
+    }
+
+    public async setSwitchPortStatus(
+        switchMac: string,
+        port: number,
+        enabled: boolean,
+        siteId?: string,
+        customHeaders?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.switchPortOps.setSwitchPortStatus(switchMac, port, enabled, siteId, customHeaders);
+    }
+
+    public async cycleSwitchPort(
+        switchMac: string,
+        port: number,
+        downSeconds?: number,
+        siteId?: string,
+        customHeaders?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.switchPortOps.cycleSwitchPort(switchMac, port, downSeconds, siteId, customHeaders);
+    }
+
+    public async updateSwitchPort(
+        switchMac: string,
+        port: number,
+        settings: SwitchPortSettings,
+        siteId?: string,
+        customHeaders?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.switchPortOps.updateSwitchPort(switchMac, port, settings, siteId, customHeaders);
+    }
+
+    public async createSwitchLag(
+        switchMac: string,
+        lagId: number,
+        ports: number[],
+        lagType?: number,
+        profileId?: string,
+        name?: string,
+        siteId?: string,
+        customHeaders?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.switchPortOps.createSwitchLag(switchMac, lagId, ports, lagType, profileId, name, siteId, customHeaders);
+    }
+
+    public async updateSwitchLag(
+        switchMac: string,
+        lagId: number,
+        settings: SwitchLagSettings,
+        siteId?: string,
+        customHeaders?: CustomHeaders
+    ): Promise<unknown> {
+        return await this.switchPortOps.updateSwitchLag(switchMac, lagId, settings, siteId, customHeaders);
+    }
+
+    public async deleteSwitchLag(switchMac: string, lagId: number, siteId?: string, customHeaders?: CustomHeaders): Promise<unknown> {
+        return await this.switchPortOps.deleteSwitchLag(switchMac, lagId, siteId, customHeaders);
     }
 
     public async getGatewayDetail(gatewayMac: string, siteId?: string, customHeaders?: CustomHeaders): Promise<unknown> {

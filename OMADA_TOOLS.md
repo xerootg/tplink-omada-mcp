@@ -358,7 +358,7 @@ an implementation tracker, and a reference for coding agents.
 | devices-switch | `updateSitesSwitchesPortsPoeMode` | PUT | Set poe mode for given port | `/openapi/v1/{omadacId}/sites/{siteId}/switches/{switchMac}/ports/{port}/poe-mode` | `docs/openapi/03-device.json` | `$.paths['/openapi/v1/{omadacId}/sites/{siteId}/switches/{switchMac}/ports/{port}/poe-mode'].put` | ⬜ Not implemented |
 | devices-switch | `updateSitesSwitchesPortsProfile` | PUT | Set profile for given port | `/openapi/v1/{omadacId}/sites/{siteId}/switches/{switchMac}/ports/{port}/profile` | `docs/openapi/03-device.json` | `$.paths['/openapi/v1/{omadacId}/sites/{siteId}/switches/{switchMac}/ports/{port}/profile'].put` | ⬜ Not implemented |
 | devices-switch | `updateSitesSwitchesPortsProfileOverride` | PUT | Set profile-override for given port | `/openapi/v1/{omadacId}/sites/{siteId}/switches/{switchMac}/ports/{port}/profile-override` | `docs/openapi/03-device.json` | `$.paths['/openapi/v1/{omadacId}/sites/{siteId}/switches/{switchMac}/ports/{port}/profile-override'].put` | ⬜ Not implemented |
-| devices-switch | `updateSitesSwitchesPortsStatus` | PUT | Set port status for given port | `/openapi/v1/{omadacId}/sites/{siteId}/switches/{switchMac}/ports/{port}/status` | `docs/openapi/03-device.json` | `$.paths['/openapi/v1/{omadacId}/sites/{siteId}/switches/{switchMac}/ports/{port}/status'].put` | ⬜ Not implemented |
+| devices-switch | `updateSitesSwitchesPortsStatus` | PUT | Set port status for given port | `/openapi/v1/{omadacId}/sites/{siteId}/switches/{switchMac}/ports/{port}/status` | `docs/openapi/03-device.json` | `$.paths['/openapi/v1/{omadacId}/sites/{siteId}/switches/{switchMac}/ports/{port}/status'].put` | ✅ Implemented |
 
 ## Category: devices-gateway
 

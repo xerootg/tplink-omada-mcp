@@ -4,6 +4,9 @@ import type { ToolCategory, ToolPermission } from '../config.js';
 import type { OmadaClient } from '../omadaClient/index.js';
 import { logger } from '../utils/logger.js';
 import { registerCreateDhcpReservationTool } from './createDhcpReservation.js';
+import { registerCreateSwitchLagTool } from './createSwitchLag.js';
+import { registerCycleSwitchPortTool } from './cycleSwitchPort.js';
+import { registerDeleteSwitchLagTool } from './deleteSwitchLag.js';
 import { registerDisableClientRateLimitTool } from './disableClientRateLimit.js';
 import { registerGetAccessControlTool } from './getAccessControl.js';
 import { registerGetAclConfigTypeSettingTool } from './getAclConfigTypeSetting.js';
@@ -246,6 +249,7 @@ import { registerGetStaticRoutingInterfaceListTool } from './getStaticRoutingInt
 import { registerGetSwitchDetailTool } from './getSwitchDetail.js';
 import { registerGetSwitchDot1xSettingTool } from './getSwitchDot1xSetting.js';
 import { registerGetSwitchGeneralConfigTool } from './getSwitchGeneralConfig.js';
+import { registerGetSwitchPortsTool } from './getSwitchPorts.js';
 import { registerGetSwitchStackDetailTool } from './getSwitchStackDetail.js';
 import { registerGetSwitchVlanInterfaceTool } from './getSwitchVlanInterface.js';
 import { registerGetSyslogConfigTool } from './getSyslogConfig.js';
@@ -331,6 +335,9 @@ import { registerListWireguardPeersTool } from './listWireguardPeers.js';
 import { registerSearchDevicesTool } from './searchDevices.js';
 import { registerSetClientRateLimitTool } from './setClientRateLimit.js';
 import { registerSetClientRateLimitProfileTool } from './setClientRateLimitProfile.js';
+import { registerUpdateSitesSwitchesPortsStatusTool } from './updateSitesSwitchesPortsStatus.js';
+import { registerUpdateSwitchLagTool } from './updateSwitchLag.js';
+import { registerUpdateSwitchPortTool } from './updateSwitchPort.js';
 
 // ---------------------------------------------------------------------------
 // Tool registry: each entry maps a register-function to its category and
@@ -379,6 +386,13 @@ const TOOL_REGISTRY: ToolEntry[] = [
     // --- Devices (switch) ---
     { fn: registerGetSwitchStackDetailTool, category: 'devices-switch', permission: 'read' },
     { fn: registerGetSwitchDetailTool, category: 'devices-switch', permission: 'read' },
+    { fn: registerGetSwitchPortsTool, category: 'devices-switch', permission: 'read' },
+    { fn: registerUpdateSitesSwitchesPortsStatusTool, category: 'devices-switch', permission: 'write' },
+    { fn: registerCycleSwitchPortTool, category: 'devices-switch', permission: 'write' },
+    { fn: registerUpdateSwitchPortTool, category: 'devices-switch', permission: 'write' },
+    { fn: registerCreateSwitchLagTool, category: 'devices-switch', permission: 'write' },
+    { fn: registerUpdateSwitchLagTool, category: 'devices-switch', permission: 'write' },
+    { fn: registerDeleteSwitchLagTool, category: 'devices-switch', permission: 'write' },
     { fn: registerGetStackPortsTool, category: 'devices-switch', permission: 'read' },
     { fn: registerListSwitchNetworksTool, category: 'devices-switch', permission: 'read' },
     { fn: registerGetSwitchGeneralConfigTool, category: 'devices-switch', permission: 'read' },

@@ -211,6 +211,13 @@ In client-credentials mode the server already treats `Mcp-Session-Id` as optiona
 | `listDevicesStats` | Queries statistics for global adopted devices with pagination and filtering. |
 | `getSwitchStackDetail` | Retrieves detailed configuration and status for a switch stack.                   |
 | `getSwitchDetail` | Fetches detailed configuration and status for a specific switch. |
+| `getSwitchPorts` | Lists a switch's port configuration with LAG member and disabled port summaries (no live link state in the OpenAPI). |
+| `updateSitesSwitchesPortsStatus` | Enables or disables one switch port. |
+| `cycleSwitchPort` | Disables a switch port, waits, and re-enables it to force the attached device to renegotiate. |
+| `updateSwitchPort` | Changes one switch port's configuration (name, profile, speed, PoE, STP, ...). |
+| `createSwitchLag` | Creates a LAG on a standalone switch from two or more free ports. |
+| `updateSwitchLag` | Changes a LAG's settings (name, profile, speed, ...) on a standalone switch. |
+| `deleteSwitchLag` | Dissolves a LAG on a standalone switch; member ports become ordinary ports. |
 | `getGatewayDetail` | Fetches detailed configuration and status for a specific gateway. |
 | `getGatewayWanStatus` | Gets WAN port status for a specific gateway. |
 | `getGatewayLanStatus` | Gets LAN port status for a specific gateway. |
@@ -646,6 +653,13 @@ In client-credentials mode the server already treats `Mcp-Session-Id` as optiona
 | `getStackNetworkList` | Get the VLAN network list for a switch stack. | `getStackNetworkList` |
 | `getStackPorts` | Get all port information for a switch stack. | `getStackPorts` |
 | `getSwitchDetail` | Fetch full configuration and status for a specific switch: model, f.... | `getSwitchDetail` |
+| `getSwitchPorts` | Lists a switch's port configuration with LAG member and disabled port summaries (no live link state in the OpenAPI). | `getSitesSwitchesDetail` |
+| `updateSitesSwitchesPortsStatus` | Enables or disables one switch port. | `updateSitesSwitchesPortsStatus` |
+| `cycleSwitchPort` | Disables a switch port, waits, and re-enables it to force the attached device to renegotiate. | n/a (route verified on controller 6.1, not in published spec) |
+| `updateSwitchPort` | Changes one switch port's configuration (name, profile, speed, PoE, STP, ...). | n/a (route verified on controller 6.1, not in published spec) |
+| `createSwitchLag` | Creates a LAG on a standalone switch from two or more free ports. | n/a (route verified on controller 6.1, not in published spec) |
+| `updateSwitchLag` | Changes a LAG's settings (name, profile, speed, ...) on a standalone switch. | n/a (route verified on controller 6.1, not in published spec) |
+| `deleteSwitchLag` | Dissolves a LAG on a standalone switch; member ports become ordinary ports. | n/a (route verified on controller 6.1, not in published spec) |
 | `getTrafficDistribution` | Get traffic distribution by protocol and application type over a ti.... | `getTrafficDistribution` |
 | `getUpnpSetting` | Get UPnP (Universal Plug and Play) setting for the site. | `getUpnpSetting` |
 | `getVpnSettings` | Get VPN configuration settings for a site. | `getVpnSettings` |
