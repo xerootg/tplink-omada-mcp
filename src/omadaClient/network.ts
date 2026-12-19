@@ -611,9 +611,7 @@ export class NetworkOperations {
         if (!resolvedNetId) {
             resolvedNetId = await this.resolveNetIdForIp(ip, resolvedSiteId, customHeaders);
             if (!resolvedNetId) {
-                throw new Error(
-                    `No LAN network on site ${resolvedSiteId} contains IP ${ip}; create the network first or pass netId explicitly.`
-                );
+                throw new Error(`No LAN network on site ${resolvedSiteId} contains IP ${ip}; create the network first or pass netId explicitly.`);
             }
         }
 

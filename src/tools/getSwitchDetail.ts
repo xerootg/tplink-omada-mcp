@@ -14,7 +14,7 @@ export function registerGetSwitchDetailTool(server: McpServer, client: OmadaClie
         'getSwitchDetail',
         {
             description:
-                'Fetch full configuration and status for a specific switch: model, firmware, CPU/memory, all port states, PoE usage, VLAN config, and STP status. Use listDevices to get the switchMac.',
+                'Fetch full configuration and status for a specific switch: model, firmware, CPU/memory, per-port configuration (profile, PoE mode, LAG membership), VLAN config, and STP status. Port link state (up/down, speed) is NOT in the OpenAPI; use omada-exporter metrics in Prometheus for that. Use listDevices to get the switchMac.',
             inputSchema: inputSchema.shape,
         },
         wrapToolHandler('getSwitchDetail', async ({ switchMac, siteId, customHeaders }) =>
