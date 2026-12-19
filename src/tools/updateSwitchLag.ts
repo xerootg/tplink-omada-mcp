@@ -20,7 +20,7 @@ const settingsSchema = z
         portIsolationEnable: z.boolean().optional(),
         lldpMedEnable: z.boolean().optional(),
     })
-    .passthrough();
+    .strict();
 
 const inputSchema = siteInputSchema
     .extend({

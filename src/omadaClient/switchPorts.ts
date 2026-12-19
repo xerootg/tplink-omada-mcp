@@ -76,8 +76,8 @@ export interface CreateSwitchLagResult {
     ports: number[];
     lagType: number;
     profileId: string;
-    /** True when a re-read of the switch shows every requested port flagged `lagPort`. */
-    applied: boolean;
+    /** Always true on return; the call throws when the re-read does not show every port as a LAG member. */
+    applied: true;
     response: unknown;
 }
 
@@ -175,12 +175,23 @@ export class SwitchPortOperations {
             throw new Error(`downSeconds must be between 0 and ${MAX_CYCLE_SECONDS}`);
         }
         const down = await this.setSwitchPortStatus(switchMac, port, false, siteId, customHeaders);
+        await this.sleep(downSeconds * 1000);
+        let up: unknown;
         try {
-            await this.sleep(downSeconds * 1000);
-        } finally {
-            // Always try to bring the port back, even if the wait was interrupted.
+            up = await this.setSwitchPortStatus(switchMac, port, true, siteId, customHeaders);
+        } catch (firstError) {
+            // One retry; if that fails too, say loudly that the port is still down.
+            try {
+                up = await this.setSwitchPortStatus(switchMac, port, true, siteId, customHeaders);
+            } catch (secondError) {
+                const reason = secondError instanceof Error ? secondError.message : String(secondError);
+                const first = firstError instanceof Error ? firstError.message : String(firstError);
+                throw new Error(
+                    `Port ${port} on ${switchMac} is still administratively DISABLED: re-enable failed twice (${first}; ${reason}). ` +
+                        'Re-enable it with updateSitesSwitchesPortsStatus or in the controller UI.'
+                );
+            }
         }
-        const up = await this.setSwitchPortStatus(switchMac, port, true, siteId, customHeaders);
         return { port, downSeconds, down, up };
     }
 
@@ -212,6 +223,8 @@ export class SwitchPortOperations {
      * Create a LAG by patching its first member port with `operation: aggregating`.
      * Without `profileOverrideEnable: true` the controller answers "Success" and changes nothing,
      * so it is always sent, and the result is verified by re-reading the port list.
+     * The OpenAPI has no LAG list for standalone switches, so a free `lagId` cannot be checked up front;
+     * a clash shows up as the post-check failing.
      */
     public async createSwitchLag(
         switchMac: string,
@@ -260,8 +273,14 @@ export class SwitchPortOperations {
         const result = this.request.ensureSuccess(response);
 
         const after = await this.readPorts(switchMac, siteId, customHeaders);
-        const applied = unique.every((p) => after.find((c) => c.port === p)?.lagPort === true);
-        return { lagId, ports: unique, lagType, profileId: resolvedProfileId, applied, response: result };
+        const missing = unique.filter((p) => after.find((c) => c.port === p)?.lagPort !== true);
+        if (missing.length > 0) {
+            throw new Error(
+                `Controller accepted the request but ports ${missing.join(', ')} do not show as LAG members afterwards. ` +
+                    'Check the switch in the controller UI; the LAG id may already be in use.'
+            );
+        }
+        return { lagId, ports: unique, lagType, profileId: resolvedProfileId, applied: true, response: result };
     }
 
     /** Patch a LAG's own settings (name, profile, speed...). Membership changes go through createSwitchLag/deleteSwitchLag. */
@@ -284,10 +303,31 @@ export class SwitchPortOperations {
         return this.request.ensureSuccess(response);
     }
 
-    /** Dissolve a LAG. Its member ports become ordinary ports again and keep their port-level profile. */
-    public async deleteSwitchLag(switchMac: string, lagId: number, siteId?: string, customHeaders?: CustomHeaders): Promise<unknown> {
+    /**
+     * Dissolve a LAG. Its member ports become ordinary ports again and keep their port-level profile.
+     * Reads the port list before and after so the caller sees exactly which ports were freed.
+     */
+    public async deleteSwitchLag(
+        switchMac: string,
+        lagId: number,
+        siteId?: string,
+        customHeaders?: CustomHeaders
+    ): Promise<{ lagId: number; freedPorts: number[]; remainingLagMemberPorts: number[]; response: unknown }> {
         assertLagId(lagId);
+        const before = (await this.readPorts(switchMac, siteId, customHeaders)).filter((p) => p.lagPort === true).map((p) => p.port);
+        if (before.length === 0) {
+            throw new Error(`Switch ${switchMac} has no LAG member ports; nothing to delete.`);
+        }
         const response = await this.request.delete<OmadaApiResponse<unknown>>(this.switchPath(siteId, switchMac, `/lags/${lagId}`), customHeaders);
-        return this.request.ensureSuccess(response);
+        const result = this.request.ensureSuccess(response);
+        const after = (await this.readPorts(switchMac, siteId, customHeaders)).filter((p) => p.lagPort === true).map((p) => p.port);
+        const freedPorts = before.filter((p) => !after.includes(p));
+        if (freedPorts.length === 0) {
+            throw new Error(
+                `Controller accepted DELETE lags/${lagId} but no port left a LAG. LAG ${lagId} probably does not exist on this switch; ` +
+                    `LAG member ports are still ${after.join(', ')}.`
+            );
+        }
+        return { lagId, freedPorts, remainingLagMemberPorts: after, response: result };
     }
 }

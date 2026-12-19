@@ -24,7 +24,7 @@ export function registerDeleteSwitchLagTool(server: McpServer, client: OmadaClie
         'deleteSwitchLag',
         {
             description:
-                'Dissolve a Link Aggregation Group on a standalone switch (DELETE lags/{lagId}). Member ports become ordinary ports again. ' +
+                'Dissolve a Link Aggregation Group on a standalone switch (DELETE lags/{lagId}). Member ports become ordinary ports again. Reads the port list before and after and fails if no port was freed (wrong lagId). ' +
                 'Destructive: deleting the LAG that carries an uplink drops that link. Confirm the lagId against the controller UI before calling.',
             inputSchema: inputSchema.shape,
         },

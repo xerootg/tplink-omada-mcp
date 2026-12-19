@@ -95,6 +95,25 @@ describe('omadaClient/switchPorts', () => {
             expect(sleep).toHaveBeenCalledWith(5000);
         });
 
+        it('retries the re-enable once and succeeds', async () => {
+            (mockRequest.put as ReturnType<typeof vi.fn>)
+                .mockResolvedValueOnce({ errorCode: 0, result: 'down' })
+                .mockRejectedValueOnce(new Error('timeout'))
+                .mockResolvedValueOnce({ errorCode: 0, result: 'up' });
+            const result = await ops.cycleSwitchPort(MAC, 5, 1);
+            expect(mockRequest.put).toHaveBeenCalledTimes(3);
+            expect(result.up).toBe('up');
+        });
+
+        it('fails loudly when the port cannot be re-enabled', async () => {
+            (mockRequest.put as ReturnType<typeof vi.fn>)
+                .mockResolvedValueOnce({ errorCode: 0, result: 'down' })
+                .mockRejectedValueOnce(new Error('timeout'))
+                .mockRejectedValueOnce('boom');
+            await expect(ops.cycleSwitchPort(MAC, 5, 1)).rejects.toThrow('still administratively DISABLED');
+            expect(mockRequest.put).toHaveBeenCalledTimes(3);
+        });
+
         it('rejects out-of-range waits', async () => {
             await expect(ops.cycleSwitchPort(MAC, 5, 61)).rejects.toThrow('downSeconds');
             await expect(ops.cycleSwitchPort(MAC, 5, -1)).rejects.toThrow('downSeconds');
@@ -150,13 +169,15 @@ describe('omadaClient/switchPorts', () => {
             expect(result).toEqual({ lagId: 4, ports: [1, 2], lagType: 3, profileId: 'prof-a', applied: true, response: 'done' });
         });
 
-        it('reports applied=false when the controller silently ignored the change', async () => {
+        it('throws when the controller silently ignored the change', async () => {
             (mockRequest.get as ReturnType<typeof vi.fn>).mockResolvedValue(detail(free));
             (mockRequest.patch as ReturnType<typeof vi.fn>).mockResolvedValue({ errorCode: 0, result: null });
-            const result = await ops.createSwitchLag(MAC, 4, [1, 2], 1, 'prof-z', 'trunk');
-            expect(result.applied).toBe(false);
-            expect(result.profileId).toBe('prof-z');
-            expect((mockRequest.patch as ReturnType<typeof vi.fn>).mock.calls[0][1]).toMatchObject({ name: 'trunk', lagSetting: { lagType: 1 } });
+            await expect(ops.createSwitchLag(MAC, 4, [1, 2], 1, 'prof-z', 'trunk')).rejects.toThrow('do not show as LAG members');
+            expect((mockRequest.patch as ReturnType<typeof vi.fn>).mock.calls[0][1]).toMatchObject({
+                profileId: 'prof-z',
+                name: 'trunk',
+                lagSetting: { lagType: 1 },
+            });
         });
 
         it('refuses ports already in a LAG', async () => {
@@ -171,7 +192,14 @@ describe('omadaClient/switchPorts', () => {
         });
 
         it('falls back to a generated name when the port has none', async () => {
-            (mockRequest.get as ReturnType<typeof vi.fn>).mockResolvedValue(detail([{ port: 7, profileId: 'p' }, { port: 8 }]));
+            (mockRequest.get as ReturnType<typeof vi.fn>)
+                .mockResolvedValueOnce(detail([{ port: 7, profileId: 'p' }, { port: 8 }]))
+                .mockResolvedValueOnce(
+                    detail([
+                        { port: 7, lagPort: true },
+                        { port: 8, lagPort: true },
+                    ])
+                );
             (mockRequest.patch as ReturnType<typeof vi.fn>).mockResolvedValue({ errorCode: 0, result: null });
             await ops.createSwitchLag(MAC, 4, [7, 8]);
             expect((mockRequest.patch as ReturnType<typeof vi.fn>).mock.calls[0][1]).toMatchObject({ name: 'Port7' });
@@ -205,10 +233,32 @@ describe('omadaClient/switchPorts', () => {
     });
 
     describe('deleteSwitchLag', () => {
-        it('DELETEs the LAG', async () => {
-            (mockRequest.delete as ReturnType<typeof vi.fn>).mockResolvedValue({ errorCode: 0, result: null });
-            await ops.deleteSwitchLag(MAC, 2);
+        it('DELETEs the LAG and reports freed ports', async () => {
+            (mockRequest.get as ReturnType<typeof vi.fn>)
+                .mockResolvedValueOnce(
+                    detail([
+                        { port: 1, lagPort: true },
+                        { port: 2, lagPort: true },
+                        { port: 17, lagPort: true },
+                    ])
+                )
+                .mockResolvedValueOnce(detail([{ port: 1 }, { port: 2 }, { port: 17, lagPort: true }]));
+            (mockRequest.delete as ReturnType<typeof vi.fn>).mockResolvedValue({ errorCode: 0, result: 'ok' });
+            const result = await ops.deleteSwitchLag(MAC, 2);
             expect(mockRequest.delete).toHaveBeenCalledWith(`${BASE}/lags/2`, undefined);
+            expect(result).toEqual({ lagId: 2, freedPorts: [1, 2], remainingLagMemberPorts: [17], response: 'ok' });
+        });
+
+        it('refuses when the switch has no LAG ports', async () => {
+            (mockRequest.get as ReturnType<typeof vi.fn>).mockResolvedValue(detail([{ port: 1 }]));
+            await expect(ops.deleteSwitchLag(MAC, 2)).rejects.toThrow('no LAG member ports');
+            expect(mockRequest.delete).not.toHaveBeenCalled();
+        });
+
+        it('throws when nothing was freed (wrong lagId)', async () => {
+            (mockRequest.get as ReturnType<typeof vi.fn>).mockResolvedValue(detail([{ port: 1, lagPort: true }]));
+            (mockRequest.delete as ReturnType<typeof vi.fn>).mockResolvedValue({ errorCode: 0, result: null });
+            await expect(ops.deleteSwitchLag(MAC, 9)).rejects.toThrow('no port left a LAG');
         });
 
         it('rejects bad ids', async () => {
